@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import type { AssistantMessageEvent, Model } from '@earendil-works/pi-ai'
 import { stream as streamCompletions } from '@earendil-works/pi-ai/api/openai-completions'
 import { stream as streamResponses } from '@earendil-works/pi-ai/api/openai-responses'
+import { normalizeContext } from '@earendil-works/pi-ai/utils/transcript'
 import { closeMockServers, mockServer } from './mock-server.ts'
 
 afterEach(closeMockServers)
@@ -35,10 +36,10 @@ async function collect(events: AsyncIterable<AssistantMessageEvent>): Promise<{ 
   return { partials, final }
 }
 
-const context = { messages: [{ role: 'user' as const, content: 'hi', timestamp: 0 }] }
+const context = normalizeContext({ messages: [{ role: 'user' as const, content: 'hi', timestamp: 0 }] })
 
-describe('streamed tool-call arguments (patched pi-ai)', () => {
-  it('openai-completions parses arguments once, at the end of the call', async () => {
+describe('streamed tool-call arguments (pi-ai incremental parser)', () => {
+  it('openai-completions streams partial arguments without re-parsing the accumulated text', async () => {
     const server = await mockServer([{ events: [
       JSON.stringify({ choices: [{
         delta: {
@@ -56,11 +57,14 @@ describe('streamed tool-call arguments (patched pi-ai)', () => {
     const events = streamCompletions(model('openai-completions', server.url), context, { apiKey: 'test-key' })
     const { partials, final } = await collect(events)
     expect(partials).toHaveLength(fragments.length)
-    expect(partials.every(partial => JSON.stringify(partial) === '{}')).toBe(true)
+    // pi-ai 1.8 parses partial arguments incrementally (linear cost); each
+    // partial is the snapshot of the text received so far, growing to the
+    // complete object before the call ends.
+    expect(partials.at(-1)).toEqual(args)
     expect(final).toEqual(args)
   })
 
-  it('openai-responses parses arguments once, at the end of the call', async () => {
+  it('openai-responses streams partial arguments without re-parsing the accumulated text', async () => {
     const item = { type: 'function_call', call_id: 'call_1', id: 'fc_1', name: 'write' }
     const server = await mockServer([{ events: [
       '{"type":"response.created","response":{"id":"resp_1"}}',
@@ -75,7 +79,7 @@ describe('streamed tool-call arguments (patched pi-ai)', () => {
     const events = streamResponses(model('openai-responses', server.url), context, { apiKey: 'test-key' })
     const { partials, final } = await collect(events)
     expect(partials).toHaveLength(fragments.length)
-    expect(partials.every(partial => JSON.stringify(partial) === '{}')).toBe(true)
+    expect(partials.at(-1)).toEqual(args)
     expect(final).toEqual(args)
   })
 })

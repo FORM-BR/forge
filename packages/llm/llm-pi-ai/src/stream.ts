@@ -29,7 +29,10 @@ export function mapUsage(usage: PiUsage): TokenUsage {
     totalTokens: usage.totalTokens,
     ...usage.cacheRead > 0 ? { cacheReadTokens: usage.cacheRead } : {},
     ...usage.cacheWrite > 0 ? { cacheWriteTokens: usage.cacheWrite } : {},
-    ...usage.billedCost === undefined ? {} : { costUsd: usage.billedCost },
+    // pi-ai 1.x folds the provider-billed total (OpenRouter `usage.cost`) into
+    // `usage.cost.total` and flags it with `totalFromProvider`; the fork's
+    // `costUsd` keeps its "billed by the provider, not estimated" meaning.
+    ...usage.cost.totalFromProvider === true ? { costUsd: usage.cost.total } : {},
   }
 }
 

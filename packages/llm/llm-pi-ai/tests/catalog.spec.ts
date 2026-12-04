@@ -9,6 +9,7 @@ import { PiAiAdapter } from '@deepseek-ai/dsh-llm-pi-ai'
 import type { ContextFormed } from '@deepseek-ai/dsh-llm'
 import { getBuiltinModels } from '@earendil-works/pi-ai/providers/all'
 import { AssistantMessageEventStream } from '@earendil-works/pi-ai/utils/event-stream'
+import { normalizeContext } from '@earendil-works/pi-ai/utils/transcript'
 import type { Api, Model, OpenAICompletionsCompat, Provider } from '@earendil-works/pi-ai'
 import { resolveProfiles } from '../src/config.ts'
 import { createModels, createProvider, getSupportedThinkingLevels } from '../src/models.ts'
@@ -111,8 +112,8 @@ describe('hand-declared providers', () => {
     const ctx = await harness(gateway(`${server.url}/v1`))
 
     // pi-ai reports a model with no reasoning metadata as supporting the single
-    // level `off`, but `off` is translated to *omitting* the reasoning option —
-    // byte-for-byte the same request as naming no effort — so a provider whose
+    // level `off`, but `off` is translated to *omitting* the reasoning option â€”
+    // byte-for-byte the same request as naming no effort â€” so a provider whose
     // own default is to think would keep thinking with `off` selected. The
     // capability is reported unavailable instead of offering that control.
     expect((await ctx.llm.resolveModelInfo('acme-gateway', 'acme-large')).reasoning).toBeUndefined()
@@ -180,7 +181,7 @@ describe('hand-declared providers', () => {
     expect(resolved.get('acme-gateway')?.configuredMaxTokens.get('sized')).toBe(512)
   })
 
-  it('takes a model’s declared modalities, then the catalog’s, then the route’s', () => {
+  it('takes a modelâ€™s declared modalities, then the catalogâ€™s, then the routeâ€™s', () => {
     const vision = getBuiltinModels('anthropic').find(model => model.input.includes('image'))
     if (vision === undefined) throw new Error('the installed catalog ships no anthropic vision model')
     const resolved = resolveProfiles({
@@ -214,7 +215,7 @@ describe('hand-declared providers', () => {
     expect(inputOf('anthropic', vision.id)).toEqual(vision.input)
   })
 
-  it('carries a written modality declaration all the way to the seam’s model metadata', async () => {
+  it('carries a written modality declaration all the way to the seamâ€™s model metadata', async () => {
     // The resolver-level cases above cannot see a break between the settings
     // document and `LlmModelInfo`, so each rung is asserted once more through
     // a written section, the plugin's own registration, and `ctx.llm`.
@@ -250,9 +251,9 @@ describe('hand-declared providers', () => {
     expect((await ctx.llm.resolveModelInfo('anthropic', vision.id)).inputModalities).toEqual(vision.input)
   })
 
-  it('reads an entry’s empty modality list as no answer, and the route’s as unserviceable', () => {
+  it('reads an entryâ€™s empty modality list as no answer, and the routeâ€™s as unserviceable', () => {
     // Absent and empty are the same request on an entry, exactly as they are
-    // for the route's `models` list — which matters because the config schema
+    // for the route's `models` list â€” which matters because the config schema
     // materializes `[]` for an absent array, so an entry naming a catalog
     // model without declaring modalities must keep the catalog's rather than
     // describe a model that accepts nothing.
@@ -332,7 +333,7 @@ describe('hand-declared providers', () => {
     'refuses %s, whose authentication a profile cannot express',
     (api) => {
       // These need SigV4 credentials and a region, a project plus ADC, provider
-      // environment and an api-version, or OAuth — none of which a key, an
+      // environment and an api-version, or OAuth â€” none of which a key, an
       // endpoint, and headers can carry, so a route naming one would be built
       // unable to authenticate.
       expect(supportedProtocols()).not.toContain(api)
@@ -362,7 +363,7 @@ describe('hand-declared providers', () => {
       auth: { apiKey: { name: 'Local', resolve: () => Promise.resolve({ auth: {}, source: 'Local' }) } },
       api: { stream, streamSimple },
     })
-    const context = { messages: [] }
+    const context = normalizeContext({ messages: [] })
 
     expect(provider.stream(model, context)).toBe(direct)
     expect(provider.streamSimple(model, context)).toBe(simple)
@@ -372,7 +373,7 @@ describe('hand-declared providers', () => {
 
   it('leaves an unauthenticated route to its protocol rather than inventing a credential', async () => {
     const server = await mockServer([{ events: textEvents }])
-    // Naming no credential is the deliberately unauthenticated posture — a
+    // Naming no credential is the deliberately unauthenticated posture â€” a
     // named reference that resolved to nothing would have failed with
     // MISSING_CREDENTIAL long before this point. The route resolves as
     // configured and the protocol decides: pi-ai's OpenAI-compatible
@@ -545,7 +546,7 @@ describe('catalog routes with per-model configuration', () => {
     if (built === undefined) throw new Error('the deepseek route built no provider')
     const [model] = built.getModels()
     if (model === undefined) throw new Error('the deepseek route resolved no models')
-    const context = { messages: [{ role: 'user' as const, content: 'hi', timestamp: 0 }] }
+    const context = normalizeContext({ messages: [{ role: 'user' as const, content: 'hi', timestamp: 0 }] })
 
     // `stream` is interface-required and unused by the harness adapter, which
     // only calls `streamSimple`; both must still reach the catalog provider.
@@ -593,7 +594,7 @@ describe('catalog routes with per-model configuration', () => {
     expect(server.paths).toEqual(['/v1/chat/completions'])
   })
 
-  it('keeps the catalog provider’s own auth when the route repoints its protocol', () => {
+  it('keeps the catalog providerâ€™s own auth when the route repoints its protocol', () => {
     // Which environment a provider reads is a property of the provider, not of
     // the wire format its models speak: naming an api must not cost a profile
     // its provider-native discovery.
@@ -649,7 +650,7 @@ describe('per-model reasoning efforts', () => {
     // defaulting, which is asymmetric: an absent key means "supported" for the
     // five base levels but "unsupported" for xhigh/max. A profile author
     // should not need to know that. Declared `off` with no value stays absent
-    // from the map — supported, send nothing.
+    // from the map â€” supported, send nothing.
     expect(model.thinkingLevelMap).toEqual({
       minimal: null,
       medium: null,
@@ -672,7 +673,7 @@ describe('per-model reasoning efforts', () => {
     expect(getSupportedThinkingLevels(model)).toEqual(['high'])
   })
 
-  it('narrows a catalog model’s levels in place', () => {
+  it('narrows a catalog modelâ€™s levels in place', () => {
     const [catalogModel] = getBuiltinModels('deepseek')
     if (catalogModel === undefined) throw new Error('the installed catalog ships no deepseek model')
     expect(getSupportedThinkingLevels(catalogModel as Model<Api>)).toEqual(['off', 'low', 'high', 'max'])
@@ -748,7 +749,7 @@ describe('modelOverrides', () => {
     const reshaped = models.find(model => model.id === target.id)
     if (reshaped === undefined) throw new Error('the overridden model vanished from the route')
 
-    // The whole catalog still serves — that is the difference from `models`,
+    // The whole catalog still serves â€” that is the difference from `models`,
     // which replaces it.
     expect(models).toHaveLength(catalogSize)
     expect(reshaped.name).toBe('DeepSeek (proxied)')
@@ -785,7 +786,7 @@ describe('modelOverrides', () => {
     })).toThrow(/empty model id/)
     // The dict key is the id; a value smuggling its own would quietly rename
     // the model it meant to customize. The schema passes unknown keys
-    // through, so resolution is the boundary that refuses it — the variable
+    // through, so resolution is the boundary that refuses it â€” the variable
     // indirection mirrors that boundary by sidestepping the literal check.
     const smuggled = { name: 'x', id: 'other' }
     expect(() => resolveProfiles({
@@ -818,7 +819,7 @@ describe('compat switches', () => {
     expect(models.get('dialect-odd')?.compat).toEqual({ thinkingFormat: 'openai', supportsReasoningEffort: false })
   })
 
-  it('merges the switches over the catalog entry’s own compat instead of replacing it', () => {
+  it('merges the switches over the catalog entryâ€™s own compat instead of replacing it', () => {
     const [catalogModel] = getBuiltinModels('deepseek')
     if (catalogModel === undefined) throw new Error('the installed catalog ships no deepseek model')
     const inherited = catalogModel.compat as OpenAICompletionsCompat
@@ -866,7 +867,7 @@ describe('compat switches', () => {
 
   it('carries the developer-role switch onto a hand-declared reasoning model', () => {
     // pi-ai reads this switch only for a reasoning model, and detects it from
-    // the endpoint URL — which for a private gateway answers as though it were
+    // the endpoint URL â€” which for a private gateway answers as though it were
     // OpenAI itself, so the route must be able to say otherwise.
     const models = modelsOf({
       'acme-gateway': {
@@ -1042,7 +1043,7 @@ describe('compat switches', () => {
   it('refuses a valueless compat key rather than writing null over the catalog', () => {
     // schemastery passes a YAML bare key through as null. Carried forward it
     // would replace the installed entry's value, and pi-ai's `??` would then
-    // reach for its baseURL detection — the "written but not applied" outcome.
+    // reach for its baseURL detection â€” the "written but not applied" outcome.
     expect(() => resolveProfiles({
       'acme-gateway': {
         api: 'openai-completions',
@@ -1069,18 +1070,19 @@ describe('compat switches', () => {
   it('refuses a valueless compat key on a model entry too', () => {
     expect(() => resolveProfiles({
       deepseek: {
-        modelOverrides: { 'deepseek-v4-flash': { compat: { requiresReasoningContentOnAssistantMessages: null } } as never },
+        modelOverrides: { 'deepseek-flash': { compat: { requiresReasoningContentOnAssistantMessages: null } } as never },
       },
-    })).toThrow(/model "deepseek-v4-flash" sets compat "requiresReasoningContentOnAssistantMessages" with no value/)
+    })).toThrow(/model "deepseek-flash" sets compat "requiresReasoningContentOnAssistantMessages" with no value/)
   })
 
   it('serves the Responses compat type on every protocol pi-ai gives it to', () => {
     // pi-ai types azure-openai-responses and openai-codex-responses with the
     // same OpenAIResponsesCompat, so a switch settable on one is settable on all.
-    for (const route of ['azure-openai-responses', 'openai-codex']) {
+    for (const route of ['azure', 'openai-codex']) {
       const models = modelsOf({ [route]: { compat: { supportsDeveloperRole: false } } }, route)
-      const [first] = [...models.values()]
-      expect((first?.compat as { supportsDeveloperRole?: boolean }).supportsDeveloperRole).toBe(false)
+      const model = [...models.values()].find(model => model.api === (route === 'azure' ? 'azure-openai-responses' : 'openai-codex-responses'))
+      expect(model).toBeDefined()
+      expect(model?.compat).toMatchObject({ supportsDeveloperRole: false })
     }
   })
 
@@ -1103,7 +1105,7 @@ describe('compat switches', () => {
     })).toThrow(/compat "supportsDevelperRole", which no wire protocol declares; the configurable switches are .*\bsupportsDeveloperRole\b/)
   })
 
-  it('refuses compat keys pi-ai’s catalog owns, pointing at the catalog route', () => {
+  it('refuses compat keys pi-aiâ€™s catalog owns, pointing at the catalog route', () => {
     for (const compat of [{ openRouterRouting: {} }, { supportsAdditionalTools: true }]) {
       expect(() => resolveProfiles({
         'acme-gateway': {
@@ -1134,7 +1136,7 @@ describe('resolution snapshots', () => {
     const inFlight = (async () => {
       for await (const chunk of adapter.stream({
         provider: 'deepseek',
-        model: 'deepseek-v4-flash',
+        model: 'deepseek-flash',
         messages: [],
       })) chunks.push(chunk)
     })()
@@ -1163,7 +1165,7 @@ describe('resolution snapshots', () => {
     })
     const drain = async (): Promise<void> => {
       for await (const _chunk of adapter.stream({
-        provider: 'deepseek', model: 'deepseek-v4-flash', messages: [],
+        provider: 'deepseek', model: 'deepseek-flash', messages: [],
       })) { /* drain */ }
     }
 

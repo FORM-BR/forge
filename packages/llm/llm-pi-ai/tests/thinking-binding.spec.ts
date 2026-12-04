@@ -147,14 +147,17 @@ describe('Anthropic thinking binding on the wire', () => {
       type: 'adaptive',
       block_binding: { prefix_mismatch_behavior: 'drop_block' },
     })
-    expect(request.output_config).toEqual({ effort: 'high' })
+    // pi-ai 1.8 pins the cached top-level effort to "low" (an organization cap
+    // would reject higher levels) and moves the requested level into
+    // mid-conversation effort markers.
+    expect(request.output_config).toEqual({ effort: 'low' })
     expect(betaHeader(server).filter(beta => beta === ANTHROPIC_THINKING_BINDING_BETA)).toHaveLength(1)
   })
 
   it('leaves non-Anthropic routes untouched', async () => {
     const server = await mockServer([{ events: textEvents }])
     const ctx = await harness({ deepseek: { apiKeyEnv: 'PI_TEST_KEY', baseURL: server.url } })
-    await assemble(ctx, { model: 'deepseek-v4-flash', messages: [] })
+    await assemble(ctx, { model: 'deepseek-flash', messages: [] })
     const request = server.requests[0] as { thinking?: unknown }
     expect(server.requests[0]).not.toHaveProperty('betas')
     expect(request.thinking).toEqual({ type: 'disabled' })

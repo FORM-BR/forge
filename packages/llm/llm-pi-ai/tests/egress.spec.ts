@@ -1,4 +1,4 @@
-import { createServer, type Server } from 'node:http'
+﻿import { createServer, type Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { installProxyFromEnvironment } from '@deepseek-ai/dsh-http-proxy'
@@ -46,7 +46,7 @@ async function streamOnce(): Promise<void> {
     await ctx.plugin(LlmPiAi, {
       providers: { deepseek: { apiKeyEnv: 'PI_TEST_KEY', baseURL: 'http://pi-stream-probe.invalid' } },
     })
-    for await (const _chunk of ctx.llm.stream({ provider: 'deepseek', model: 'deepseek-v4-flash', messages: [] })) {
+    for await (const _chunk of ctx.llm.stream({ provider: 'deepseek', model: 'deepseek-flash', messages: [] })) {
       // The endpoint never answers; the proxy record is the assertion.
     }
   } finally {

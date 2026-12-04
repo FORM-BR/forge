@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest'
+﻿import { afterEach, describe, expect, it } from 'vitest'
 import { Context } from '@deepseek-ai/cordis'
 import LlmRuntime, { createToolResultMessage, createUserMessage, ToolCallId, ReasoningEffortId } from '@deepseek-ai/dsh-llm'
 import type { Message, ToolSchema } from '@deepseek-ai/dsh-llm'
@@ -13,7 +13,7 @@ import { assemble, type AssembledResult } from './assemble.ts'
  * and exercises a replayed tool follow-up. Key-gated.
  */
 
-const FLASH = 'deepseek-v4-flash'
+const FLASH = 'deepseek-flash'
 const contexts: Context[] = []
 
 async function harness(_model: string, config: Partial<PiAiProviderProfile> = {}) {
@@ -38,7 +38,7 @@ afterEach(async () => {
 function ask(text: string): Message[] {
   return [createUserMessage({
     content: [{ type: 'text', text }],
-    source: { kind: 'model', provider: 'deepseek-official', model: 'deepseek-v4-flash' },
+    source: { kind: 'model', provider: 'deepseek-official', model: 'deepseek-flash' },
   })]
 }
 
@@ -128,7 +128,7 @@ describe.skipIf(!process.env.DEEPSEEK_API_KEY)('llm-pi-ai e2e (real API)', () =>
         first.message,
         createToolResultMessage({
           callId: ToolCallId(call!.id),
-          content: [{ type: 'text', text: 'Sunny, 22°C' }],
+          content: [{ type: 'text', text: 'Sunny, 22Â°C' }],
           isError: false,
         }),
       ],
@@ -144,7 +144,7 @@ describe.skipIf(!process.env.DEEPSEEK_API_KEY)('llm-pi-ai e2e (real API)', () =>
 
   it('produces the same block structure as llm-deepseek for the same prompt', async () => {
     // Loose structural equivalence between the two independent adapters:
-    // same block KINDS in the same order for a deterministic prompt — the
+    // same block KINDS in the same order for a deterministic prompt â€” the
     // cross-implementation check that the StreamChunk design holds.
     const deepseekCtx = new Context()
     contexts.push(deepseekCtx)

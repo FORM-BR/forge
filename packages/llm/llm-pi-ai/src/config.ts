@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Configuration schema and provider-profile validation for the pi-ai adapter.
  * Profiles are a dict keyed by provider route, so the composition base and a
  * user-settings layer merge per provider and the route set is structural.
@@ -126,7 +126,7 @@ export interface PiAiProviderProfile {
    * Installed-catalog customizations by model id: each entry reshapes that
    * one model with the same fields a {@link models} entry takes, while the
    * rest of the catalog keeps serving untouched. Only meaningful on a catalog
-   * route with no `models` list — `models` already replaces the catalog, so
+   * route with no `models` list â€” `models` already replaces the catalog, so
    * an override beside it, on a route the catalog does not ship, or naming a
    * model the catalog does not describe is refused rather than skipped.
    */
@@ -158,7 +158,7 @@ export interface PiAiProviderProfile {
    * catalog model keeps the modalities the catalog records for it, and this
    * value never narrows one. A gateway serving vision models the catalog does
    * not describe declares `[text, image]` once here instead of on every entry.
-   * Unlike an entry's list, this one may not be empty — nothing sits below it
+   * Unlike an entry's list, this one may not be empty â€” nothing sits below it
    * to answer instead.
    */
   defaultInput?: PiAiModality[]
@@ -265,7 +265,7 @@ const chatTemplateKwarg: z<ChatTemplateKwargValue> = z.union([
   z.const(null),
   z.object({
     $var: z.union(CHAT_TEMPLATE_VARS).required(),
-    omitWhenOff: z.boolean(),
+    omitWhenOff: z.boolean() as z<boolean | undefined>,
   }),
 ])
 
@@ -301,7 +301,7 @@ const compatProfile: z<PiAiCompatProfile> = z.object({
 /**
  * Keys are the offered levels, values their wire spellings. A valueless key
  * (`off:`) survives validation because schemastery passes nullable data
- * through before any member schema runs — `z.const(null)` only controls the
+ * through before any member schema runs â€” `z.const(null)` only controls the
  * error for non-null wrong values and what a configuration UI renders.
  * Only resolution decides which levels may leave the value empty, so the
  * diagnostic can name the route and model. The assertion narrows
@@ -323,7 +323,7 @@ const modelFields = {
   // answer here" so the catalog entry below still applies.
   input: z.array(z.union(MODALITIES)),
   // The union, not a bare dict: schemastery materializes an absent dict as
-  // `{}`, and absent must stay distinguishable — it means "inherit the
+  // `{}`, and absent must stay distinguishable â€” it means "inherit the
   // installed catalog's capability", while `false` disables reasoning.
   reasoningEfforts: z.union([z.const(false), reasoningEfforts]),
   compat: compatProfile,
@@ -469,8 +469,8 @@ export function resolveProfiles(
     }
     // Detached from the configuration object because pi-ai types `Model.input`
     // mutable. The schema's explicit default covers an absent key, so an empty
-    // list here is always one someone typed — and unlike an entry's, nothing
-    // below it can answer instead — so it is refused rather than read as "no
+    // list here is always one someone typed â€” and unlike an entry's, nothing
+    // below it can answer instead â€” so it is refused rather than read as "no
     // answer".
     const defaultInput = [...source.defaultInput ?? DEFAULT_INPUT]
     if (defaultInput.length === 0) {
