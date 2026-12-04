@@ -398,7 +398,11 @@ export class PiAiAdapter extends LlmAdapter {
         // declaring `supportsMidConvoEffort`; bind the rest so a stale block
         // is dropped instead of 400ing the request.
         ...(model.api === 'anthropic-messages' && model.provider === 'anthropic'
-          ? { onPayload: (params: unknown) => dropStaleThinkingBlocks(params, model.reasoning === true) }
+          ? {
+            onPayload: (params: unknown) => {
+              dropStaleThinkingBlocks(params,  model.reasoning)
+            },
+          }
           : {}),
       })
       const iterator = toStreamChunks(events, model.contextWindow, options.signal, model.id)[Symbol.asyncIterator]()
